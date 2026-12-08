@@ -3,7 +3,7 @@
 
 use super::*;
 use craft_anything_engine::Settings;
-use craft_anything_engine::workspace::{ExistingFiles, suggest_name};
+use craft_anything_engine::workspace::{ExistingFiles, suggest_name_in};
 
 /// Where a new project goes.
 #[derive(Debug, Clone, Copy, Default)]
@@ -88,7 +88,12 @@ pub fn new_project(
         return Err(ToolError::invalid(format!("{target:?} is neither a web address nor an existing absolute path"))
             .with_remediation("Pass https://… for a website, a full path for a program, or - for none."));
     }
-    let name = suggest_name(request, &target_ref);
+    // Material to start from may hold a spec whose title names the project.
+    let start_from = match &place {
+        Place::At(folder, Some(ExistingFiles::StartFrom)) => Some(*folder),
+        _ => None,
+    };
+    let name = suggest_name_in(request, &target_ref, start_from);
     // A folder that already holds a project is attached, not recreated: its saved stack and the
     // fields the person owns stay as they are.
     let attached = matches!(&place, Place::At(folder, _) if has_project(folder));

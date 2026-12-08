@@ -15,7 +15,7 @@ use craft_anything_ai::rebuild::{self, AppKind, KindRegistry, KindWords, Note, R
 use craft_anything_engine::inbox::{Answer, Inbox, Request, RequestKind};
 use craft_anything_engine::outputs::CargoEnv;
 use craft_anything_engine::tools::project_tools::USAGE_RESET_TOOL;
-use craft_anything_engine::workspace::{CheckResult, Status, TargetRef, Workspace, suggest_name};
+use craft_anything_engine::workspace::{CheckResult, ExistingFiles, Status, TargetRef, Workspace, suggest_name_in};
 use egui::{Color32, RichText, Ui, Vec2};
 use std::path::{Path, PathBuf};
 
@@ -146,9 +146,11 @@ impl CraftApp {
         if self.creating.is_some() {
             return;
         }
-        // The person's own project keeps its folder's name; anything else is named for what's made.
+        // The person's own project keeps its folder's name; anything else is named for what's made
+        // (by the title of a spec among the material it starts from, if there is one).
         let own = draft.folder.as_deref().and_then(Path::file_name).filter(|_| draft.mine);
-        let name = own.map_or_else(|| suggest_name(&request, &target), |n| n.to_string_lossy().into_owned());
+        let start_from = draft.folder.as_deref().filter(|_| draft.existing == Some(ExistingFiles::StartFrom));
+        let name = own.map_or_else(|| suggest_name_in(&request, &target, start_from), |n| n.to_string_lossy().into_owned());
         let (projects_dir, budget, generate) = (self.settings.projects_dir(), self.settings.assets.budget(), game && draft.generate_assets);
         // The folder, its records and copies of the pictures are written on a worker (a slow or
         // network drive must not freeze the window); `created` starts the build.
