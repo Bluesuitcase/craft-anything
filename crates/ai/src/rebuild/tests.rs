@@ -4530,7 +4530,7 @@ fn every_kind_leads_tests_its_own_build_and_keeps_its_unknowns() {
         assert!(b.contains("with rebuild_check") && b.contains("Before you reply, go through your checklist"), "{k}");
         // A build from the request alone has no original: it isn't called a rebuild, tested
         // against one, or summed up by how it differs from one (PC Pulse: "questions about the original").
-        let rebuild_words = ["rebuilding software", "Test it against the original", "what differs from the original"];
+        let rebuild_words = ["rebuilding software", "Test it against the original", "what differs from the original", "like the original"];
         let from_scratch = ws.manifest.target == TargetRef::None;
         for w in rebuild_words {
             assert_eq!(b.contains(w), !from_scratch, "{k}: {w}");

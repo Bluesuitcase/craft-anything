@@ -147,15 +147,15 @@ impl CraftApp {
             return;
         }
         // The person's own project keeps its folder's name; anything else is named for what's made
-        // (by the title of a spec among the material it starts from, if there is one).
-        let own = draft.folder.as_deref().and_then(Path::file_name).filter(|_| draft.mine);
-        let start_from = draft.folder.as_deref().filter(|_| draft.existing == Some(ExistingFiles::StartFrom));
-        let name = own.map_or_else(|| suggest_name_in(&request, &target, start_from), |n| n.to_string_lossy().into_owned());
+        // (by the title of a spec among the material it starts from, read on the worker below).
+        let own = draft.folder.as_deref().and_then(Path::file_name).filter(|_| draft.mine).map(|n| n.to_string_lossy().into_owned());
         let (projects_dir, budget, generate) = (self.settings.projects_dir(), self.settings.assets.budget(), game && draft.generate_assets);
         // The folder, its records and copies of the pictures are written on a worker (a slow or
         // network drive must not freeze the window); `created` starts the build.
         self.creating = Some(self.jobs.spawn(tr("Create the project"), false, move |_| {
             let attached = draft.folder.as_deref().is_some_and(rebuild::project::has_project);
+            let start_from = draft.folder.as_deref().filter(|_| !attached && draft.existing == Some(ExistingFiles::StartFrom));
+            let name = own.unwrap_or_else(|| suggest_name_in(&request, &target, start_from));
             let created = match &draft.folder {
                 Some(folder) if attached => Workspace::open(folder),
                 Some(folder) => Workspace::create_at(folder, &name, &request, target, draft.existing),

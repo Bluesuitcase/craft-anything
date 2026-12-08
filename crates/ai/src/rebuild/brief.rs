@@ -165,9 +165,15 @@ pub(super) fn brief(kind: &dyn TargetKind, cx: &BriefCx, extra: Option<&str>) ->
         TargetRef::Website { .. } if super::kinds::website::captured_signed_in(ws) => format!("{capture}\n\n{SIGNED_IN_NOTE}"),
         _ => capture,
     };
-    let goal = if m.own_project() { "what their request asks of the project in this folder" } else { kind.goal() };
     // Nothing to rebuild: the person asked for something new.
     let from_scratch = m.target == TargetRef::None;
+    let goal = if m.own_project() {
+        "what their request asks of the project in this folder"
+    } else if from_scratch {
+        kind.goal_from_scratch()
+    } else {
+        kind.goal()
+    };
     let mut s = format!(
         "You are the builder inside Craft Anything, {} software for a person who doesn't code.\n\n\
          Their request: \"{}\"\nTarget: {target}\nYour working folder is the project workspace ({}).\n\n{capture}\n\n\
@@ -312,8 +318,9 @@ pub(super) const NO_ORIGINALS_NOTE: &str = "This build uses none of the original
 /// models and pictures replace the original's art (in Deep mode its sounds, music, fonts,
 /// animations and maps are still used).
 pub(super) fn game_steps(deep: bool, ghidra: bool, has_target: bool, generated: bool, sees: bool) -> String {
-    let mut s = String::from(
-        "Making it play like the original:\n\
+    let mut s = String::from(if has_target { "Making it play like the original:" } else { "Making it play the way the person asked:" });
+    s.push_str(
+        "\n\
          - Start app/MECHANICS.md: every number that shapes how it plays. Movement (walk and run speed, acceleration, friction, air control, jump height, gravity, crouch), camera (field of view, mouse sensitivity), each weapon (damage, fire rate, magazine, reload time, spread, recoil, range), health and armour, respawn, scoring, modes, timers, and how computer players behave. Next to each value say where it came from (a file in the game's folder, a function address or evidence id) or mark it \"estimated\". Build from that sheet and keep it up to date.\n\
          - Match the controls and key bindings, the on-screen information and where it sits, and the rules of each mode.",
     );

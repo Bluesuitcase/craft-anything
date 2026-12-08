@@ -560,7 +560,7 @@ fn rebuild_check(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolErr
     }
     let asks = Inbox::new(self_check::asks_dir(&ws.root));
     let id = asks.post(craft_anything_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None)?;
-    ctx.report(None, "Checking the build against the original…");
+    ctx.report(None, if ws.manifest.target == TargetRef::None { "Checking the build…" } else { "Checking the build against the original…" });
     let cancel = ctx.cancel.clone();
     let answer = asks.wait(&id, Duration::from_secs(p.wait_minutes.saturating_mul(60)), &|| cancel.is_cancelled());
     // The run marks a request it has taken: without the mark, no run took it.

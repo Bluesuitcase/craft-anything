@@ -88,15 +88,15 @@ pub fn new_project(
         return Err(ToolError::invalid(format!("{target:?} is neither a web address nor an existing absolute path"))
             .with_remediation("Pass https://… for a website, a full path for a program, or - for none."));
     }
-    // Material to start from may hold a spec whose title names the project.
-    let start_from = match &place {
-        Place::At(folder, Some(ExistingFiles::StartFrom)) => Some(*folder),
-        _ => None,
-    };
-    let name = suggest_name_in(request, &target_ref, start_from);
     // A folder that already holds a project is attached, not recreated: its saved stack and the
     // fields the person owns stay as they are.
     let attached = matches!(&place, Place::At(folder, _) if has_project(folder));
+    // Material to start from may hold a spec whose title names the project.
+    let start_from = match &place {
+        Place::At(folder, Some(ExistingFiles::StartFrom)) if !attached => Some(*folder),
+        _ => None,
+    };
+    let name = suggest_name_in(request, &target_ref, start_from);
     let mut ws = match place {
         Place::Projects => Workspace::create(&settings.projects_dir(), &name, request, target_ref)?,
         Place::In(dir) => Workspace::create(dir, &name, request, target_ref)?,
