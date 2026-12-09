@@ -383,7 +383,8 @@ pub(super) fn pictures_reminder(ws: &Workspace, sees: bool) -> String {
     if !sees {
         return format!("\n\nKeep to what the person said their {n} picture(s) of the original in reference/ show; you can't look at them yourself.");
     }
-    // A console program isn't pictured, so there is no screenshot of it to compare.
+    // A console program isn't pictured, so there is no screenshot of it to compare. (Kind-blind:
+    // a game put on a console stack, which is still pictured, loses this line too.)
     if !kinds::screenshot::pictured(ws) {
         return format!("\n\nKeep matching the {n} picture(s) of the original in reference/ (open any you haven't looked at yet).");
     }
