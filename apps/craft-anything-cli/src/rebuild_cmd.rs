@@ -191,6 +191,7 @@ fn run(cli: &Cli, a: &RebuildArgs) -> Result<bool, ToolError> {
     }
     let mut ok = false;
     let mut line_open = false;
+    let mut print_failed = false;
     loop {
         if INTERRUPTED.load(Ordering::SeqCst) {
             run.stop();
@@ -203,7 +204,9 @@ fn run(cli: &Cli, a: &RebuildArgs) -> Result<bool, ToolError> {
                 }
                 RunEvent::Agent(e) => {
                     // A closed terminal mustn't stop the build: the project's activity log has it all.
-                    if let Err(err) = show_agent(&e, &mut std::io::stdout().lock(), &mut std::io::stderr().lock(), &mut line_open) {
+                    if let Err(err) = show_agent(&e, &mut std::io::stdout().lock(), &mut std::io::stderr().lock(), &mut line_open)
+                        && !std::mem::replace(&mut print_failed, true)
+                    {
                         log::warn!("couldn't print the run's progress: {err}");
                     }
                 }
@@ -273,12 +276,18 @@ fn show_agent(e: &AgentEvent, out: &mut impl std::io::Write, err: &mut impl std:
                 writeln!(out, "  log: {}", l.display())?;
             }
         }
-        _ => match rebuild::activity::agent_line(e) {
-            // A program's own stderr goes beside the builder's words, not between them.
-            Some((rebuild::activity::LineKind::Output, words)) => writeln!(err, "{}", rebuild::activity::logged(&words))?,
-            Some((_, words)) => {
+        _ => match rebuild::activity::agent_line(e).map(|(kind, words)| (kind, rebuild::activity::logged(&words))) {
+            Some((_, line)) if line.is_empty() => {}
+            // A program's own stderr goes on stderr, on a line of its own where both reach one
+            // terminal.
+            Some((rebuild::activity::LineKind::Output, line)) => {
                 end_line_in(out, line_open)?;
-                writeln!(out, "  - {}", rebuild::activity::logged(&words))?;
+                out.flush()?;
+                writeln!(err, "{line}")?;
+            }
+            Some((_, line)) => {
+                end_line_in(out, line_open)?;
+                writeln!(out, "  - {line}")?;
             }
             None => {}
         },
@@ -385,5 +394,25 @@ mod tests {
     fn the_builders_words_alone_print_as_they_came() {
         let events = [AgentEvent::TextDelta { text: "Built ".into() }, AgentEvent::TextDelta { text: "it.\nDone".into() }];
         assert_eq!(shown(&events), ("Built it.\nDone".to_string(), String::new()));
+    }
+
+    #[test]
+    fn only_what_the_log_records_is_added_and_a_programs_stderr_stays_on_stderr() {
+        let quiet = [
+            AgentEvent::ToolFinished { call_id: "1".into(), tool: "Read".into(), ok: false, summary: "no such file".into(), evidence_id: None },
+            AgentEvent::ConsentNeeded { call_id: "2".into(), tool: "Bash".into(), title: "Run it".into(), explanation: String::new() },
+            AgentEvent::Raw { kind: craft_anything_ai::raw::RawKind::ToolResult, call_id: None, text: "everything".into() },
+            AgentEvent::Status { text: "  ".into() },
+        ];
+        assert_eq!(shown(&quiet), (String::new(), String::new()), "the CLI prints nothing the log leaves out, and no empty lines");
+
+        let turn =
+            AgentEvent::TurnDone { backend: "B".into(), input_tokens: 5, output_tokens: 7, tokens_unknown: false, cost_usd: None, cost_is_estimate: false };
+        let (out, err) = shown(&[AgentEvent::TextDelta { text: "Half".into() }, AgentEvent::Output { text: "warning: slow disk".into() }, turn.clone()]);
+        assert!(err.contains("warning: slow disk") && !out.contains("warning"), "{out:?} / {err:?}");
+        assert!(out.starts_with("Half\n"), "the builder's open line ends before its stderr: {out:?}");
+        let Some((_, words)) = rebuild::activity::agent_line(&turn) else { panic!("the log records a turn's end") };
+        assert!(out.contains(&rebuild::activity::logged(&words)), "{out:?}");
+        assert!(!out.contains("\n\n"), "no blank line after the stderr line: {out:?}");
     }
 }
