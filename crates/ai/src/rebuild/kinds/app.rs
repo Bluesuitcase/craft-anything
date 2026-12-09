@@ -70,8 +70,30 @@ impl TargetKind for AppKind {
         s
     }
 
+    fn pictured(&self, ws: &Workspace) -> bool {
+        screenshot::pictured(ws)
+    }
+
     fn checks(&self, _ws: &Workspace) -> Vec<Box<dyn Check>> {
         // The sheet is asked for only when Deep mode decompiles a program target.
-        vec![Box::new(BuildCheck), Box::new(RunsCheck), Box::new(ScreenshotCheck), Box::new(DeepOnly(MechanicsCheck))]
+        vec![Box::new(BuildCheck), Box::new(RunsCheck), Box::new(WindowedApp), Box::new(DeepOnly(MechanicsCheck))]
+    }
+}
+
+/// The picture check, for an app that opens a window: one on a console stack opens none.
+struct WindowedApp;
+
+impl Check for WindowedApp {
+    fn id(&self) -> &'static str {
+        ScreenshotCheck.id()
+    }
+    fn applies(&self, cx: &CheckCx) -> bool {
+        screenshot::pictured(cx.ws) && ScreenshotCheck.applies(cx)
+    }
+    fn can_refine(&self, result: &CheckResult) -> bool {
+        ScreenshotCheck.can_refine(result)
+    }
+    fn run(&self, cx: &mut CheckCx) -> Result<CheckResult, ToolError> {
+        ScreenshotCheck.run(cx)
     }
 }

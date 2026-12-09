@@ -4689,6 +4689,12 @@ fn a_console_original_is_compared_by_its_runs_not_pictured() {
     let b = brief(&ws, "app", false, false, None, false, None);
     assert!(b.contains(kinds::RUNS_BRIEF) && !b.contains("Give the program a `--screenshot"), "{b}");
     assert_eq!(kinds::runs::captured(&ws).len(), 1, "the runs check applies, the picture check doesn't");
+    // Pictures of a console original don't ask for a screenshot it can't take.
+    std::fs::create_dir_all(ws.root.join("reference")).unwrap();
+    std::fs::write(ws.root.join("reference/picture-1.png"), b"png").unwrap();
+    let b = brief(&ws, "app", false, false, None, false, None);
+    assert!(b.contains("reference/picture-1.png") && !b.contains("--screenshot"), "{b}");
+    assert!(!pictures_reminder(&ws, true).contains("screenshot"));
 }
 
 #[test]

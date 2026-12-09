@@ -137,6 +137,10 @@ pub trait TargetKind: Send + Sync {
     fn self_screenshots(&self) -> bool {
         true
     }
+    /// This build is pictured with its own `--screenshot` option (an app on a console stack isn't).
+    fn pictured(&self, _ws: &Workspace) -> bool {
+        self.self_screenshots()
+    }
     /// How a follow-up tells the builder to rebuild.
     fn rebuild_words(&self) -> &'static str {
         "build it again"

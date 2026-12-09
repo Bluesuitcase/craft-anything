@@ -118,11 +118,10 @@ pub fn words(request: &str) -> String {
     format!(" {} ", read.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" "))
 }
 
-/// Whether a stack makes a console program ("Rust (console)", "a Go CLI", "command-line"): one
-/// that draws no window, so it's never pictured and never asked for a picture option.
+/// Whether a stack makes a console program ("Rust (console)"): an app on it opens no window, so
+/// it's never pictured and never asked for a picture option.
 pub fn is_console(stack: &str) -> bool {
-    let w = words(stack);
-    [" console ", " cli ", " command line "].iter().any(|p| w.contains(p))
+    words(stack).contains(" console ")
 }
 
 pub fn get(name: &str) -> Option<&'static Stack> {
@@ -313,10 +312,10 @@ mod tests {
 
     #[test]
     fn console_stacks_are_told_from_windowed_ones() {
-        for console in ["Rust (console)", "Go CLI", "Python command-line tool", "C# Console App"] {
+        for console in ["Rust (console)", "C# Console App", "Go (console)"] {
             assert!(is_console(console), "{console}");
         }
-        for windowed in ["Rust + egui (eframe)", "Unity", "Tauri client", "", "Rust (consoles game)"] {
+        for windowed in ["Rust + egui (eframe)", "Unity", "Tauri client", "", "Rust (consoles game)", "Python CLI"] {
             assert!(!is_console(windowed), "{windowed}");
         }
     }
