@@ -118,6 +118,13 @@ pub fn words(request: &str) -> String {
     format!(" {} ", read.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" "))
 }
 
+/// Whether a stack makes a console program ("Rust (console)", "a Go CLI", "command-line"): one
+/// that draws no window, so it's never pictured and never asked for a picture option.
+pub fn is_console(stack: &str) -> bool {
+    let w = words(stack);
+    [" console ", " cli ", " command line "].iter().any(|p| w.contains(p))
+}
+
 pub fn get(name: &str) -> Option<&'static Stack> {
     catalogue().iter().find(|s| s.name == name)
 }
@@ -303,6 +310,16 @@ pub fn steps(stack: &str, editor: Option<&std::path::Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn console_stacks_are_told_from_windowed_ones() {
+        for console in ["Rust (console)", "Go CLI", "Python command-line tool", "C# Console App"] {
+            assert!(is_console(console), "{console}");
+        }
+        for windowed in ["Rust + egui (eframe)", "Unity", "Tauri client", "", "Rust (consoles game)"] {
+            assert!(!is_console(windowed), "{windowed}");
+        }
+    }
 
     #[test]
     fn recording_bevy_keeps_the_kind_of_a_rust_game() {

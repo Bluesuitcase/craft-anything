@@ -30,6 +30,13 @@ pub fn contract(sees_pictures: bool) -> String {
     )
 }
 
+/// Whether the build is pictured with `--screenshot`. A console program draws no window: with
+/// the original's runs captured they are compared instead ([`super::runs`]), and a console stack
+/// is checked by its build (and its spec's self-test) alone.
+pub fn pictured(ws: &Workspace) -> bool {
+    super::runs::captured(ws).is_empty() && !stacks::is_console(&ws.manifest.stack)
+}
+
 /// How long the program may take to start, draw and save its picture (or play its self-test).
 const RUN_LIMIT: Duration = Duration::from_secs(90);
 /// The size both pictures are brought to before comparing.
@@ -42,9 +49,8 @@ impl Check for ScreenshotCheck {
         "app-screenshot"
     }
 
-    /// A console program draws no window: its runs are compared instead ([`super::runs`]).
     fn applies(&self, cx: &CheckCx) -> bool {
-        super::runs::captured(cx.ws).is_empty()
+        pictured(cx.ws)
     }
 
     fn run(&self, cx: &mut CheckCx) -> Result<CheckResult, ToolError> {

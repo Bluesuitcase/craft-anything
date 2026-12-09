@@ -8,6 +8,9 @@ pub struct AppKind;
 /// What a console program's brief asks for, instead of a picture.
 pub const RUNS_BRIEF: &str = "The original is a console program, so it's compared by its runs: capture/runs/ holds, for each input it was run with, what it printed and how it exited. Make the rebuild a console program that prints the same text for each input (its own name may differ) and exits the same way. Craft Anything runs yours with the same inputs after each build and checks each one; rebuild_check shows you the result while you work.";
 
+/// What a console program with no original's runs is told, instead of a picture.
+pub const CONSOLE_BRIEF: &str = "This is a console program: it opens no window, so give it none and no option to save a picture of one. Craft Anything checks it by building it after each round; run it yourself with real input to test it.";
+
 impl AppKind {
     pub const ID: &'static str = "app";
 }
@@ -55,11 +58,14 @@ impl TargetKind for AppKind {
             s.push(decompile_note(false, cx.ghidra).trim_start().to_string());
             s.push(mechanics::MECHANICS_CONTRACT.to_string());
         }
-        // A console program is compared by its runs, not pictured.
-        if runs::captured(cx.ws).is_empty() {
+        // A console program is compared by its runs, not pictured; one with no runs to compare
+        // is checked by its build.
+        if !runs::captured(cx.ws).is_empty() {
+            s.push(RUNS_BRIEF.to_string());
+        } else if screenshot::pictured(cx.ws) {
             s.push(screenshot::contract(cx.sees_pictures));
         } else {
-            s.push(RUNS_BRIEF.to_string());
+            s.push(CONSOLE_BRIEF.to_string());
         }
         s
     }
