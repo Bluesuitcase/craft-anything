@@ -1009,7 +1009,8 @@ const MAKE_VERBS: &[&str] = &["build", "make", "create", "write", "develop", "co
 const ARTICLES: &[&str] = &["a", "an", "the", "my", "me"];
 
 /// Words after which a request goes on to say how or with what ("in Rust", "that shows"): the
-/// name stops before them, once it has two words.
+/// name stops before them, once it has two words. English only, so only after an English
+/// lead-in or verb: German "Baue ein Spiel in Rust" keeps its "in".
 const NAME_ENDS: &[&str] =
     &["in", "with", "that", "which", "for", "using", "exactly", "from", "to", "like", "as", "on", "where", "so", "based", "written", "built", "made"];
 
@@ -1042,10 +1043,11 @@ fn name_from_request(request: &str) -> String {
             at += n;
         }
     }
+    let english = at > 0;
     let rest = &words[at..];
     let mut name: Vec<&str> = Vec::new();
     for (i, w) in rest.iter().enumerate().take(5) {
-        if name.len() >= 2 && NAME_ENDS.contains(&bare(w).as_str()) {
+        if english && name.len() >= 2 && NAME_ENDS.contains(&bare(w).as_str()) {
             break;
         }
         let word = w.trim_end_matches(PUNCTUATION);
@@ -2580,6 +2582,7 @@ mod tests {
         assert_eq!(suggest_name("Please make a todo list. It has tags", &TargetRef::None), "Todo list");
         assert_eq!(suggest_name("Make", &TargetRef::None), "Make", "a lead-in alone is kept");
         assert_eq!(suggest_name("Baue ein Spiel mit drei Leben und Punkten", &TargetRef::None), "Baue ein Spiel mit drei", "other languages: the first words");
+        assert_eq!(suggest_name("Baue ein Spiel in Rust", &TargetRef::None), "Baue ein Spiel in Rust", "German \"in\" isn't an English name end");
         assert_eq!(suggest_name("Build a build tool", &TargetRef::None), "Build tool", "one verb is dropped, not every one");
         assert_eq!(suggest_name("Me gustaría una app", &TargetRef::None), "Me gustaría una app", "no English lead-in, nothing dropped");
         assert_eq!(suggest_name("Make a U.S. tax calculator", &TargetRef::None), "U.S. tax calculator", "an abbreviation isn't a sentence");

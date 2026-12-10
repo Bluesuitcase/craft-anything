@@ -4535,6 +4535,10 @@ fn every_kind_leads_tests_its_own_build_and_keeps_its_unknowns() {
         for w in rebuild_words {
             assert_eq!(b.contains(w), !from_scratch, "{k}: {w}");
         }
+        // Nor told to match an original's features (an app's rebuild goal).
+        if from_scratch {
+            assert!(!b.contains("the same core features"), "{k}: {b}");
+        }
         if k == "website" {
             assert!(b.contains("Work from these pictures and measurements.\n\nMatch it exactly"), "one clean paragraph break: {b}");
             let deep = brief(&ws, k, true, false, None, false, None);
